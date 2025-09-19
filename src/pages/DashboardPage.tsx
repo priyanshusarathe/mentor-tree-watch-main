@@ -6,6 +6,7 @@ import { RiskOverviewCards } from "@/components/dashboard/RiskOverviewCards";
 import { StudentTable, Student } from "@/components/dashboard/StudentTable";
 import { StudentDetailView } from "@/components/student/StudentDetailView";
 import { NotificationsPanel } from "@/components/dashboard/NotificationsPanel";
+import { useMemo } from "react";
 import { LogOut } from "lucide-react";
 
 // Mock student data
@@ -84,6 +85,7 @@ const mockStudents: Student[] = [
   },
 ];
 
+
 interface DashboardPageProps {
   onLogout: () => void;
 }
@@ -91,6 +93,19 @@ interface DashboardPageProps {
 export default function DashboardPage({ onLogout }: DashboardPageProps) {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterRisk, setFilterRisk] = useState<string>("all");
+
+  const filteredStudents = useMemo(() => {
+    return mockStudents.filter(student => {
+      const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.rollNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.class.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.department.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesFilter = filterRisk === "all" || student.riskLevel === filterRisk;
+      return matchesSearch && matchesFilter;
+    });
+  }, [searchTerm, filterRisk]);
 
   // Calculate risk statistics
   const totalStudents = mockStudents.length;
@@ -204,13 +219,18 @@ export default function DashboardPage({ onLogout }: DashboardPageProps) {
         />
 
         {/* Student Table */}
+        {/* Student Table */}
         <StudentTable
-          students={mockStudents}
+          students={filteredStudents}
           onStudentClick={setSelectedStudent}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          filterRisk={filterRisk}
+          setFilterRisk={setFilterRisk}
         />
 
         {/* Notifications Panel */}
-        <NotificationsPanel />
+        <NotificationsPanel students={filteredStudents} />
       </main>
     </div>
   );

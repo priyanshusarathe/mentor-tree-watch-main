@@ -1,4 +1,5 @@
 import { useState } from "react";
+import * as XLSX from "xlsx";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -23,22 +24,13 @@ export interface Student {
 interface StudentTableProps {
   students: Student[];
   onStudentClick: (student: Student) => void;
+  searchTerm: string;
+  setSearchTerm: (term: string) => void;
+  filterRisk: string;
+  setFilterRisk: (risk: string) => void;
 }
 
-export function StudentTable({ students, onStudentClick }: StudentTableProps) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterRisk, setFilterRisk] = useState<string>("all");
-
-  const filteredStudents = students.filter(student => {
-    const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         student.rollNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         student.class.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         student.department.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesFilter = filterRisk === "all" || student.riskLevel === filterRisk;
-    
-    return matchesSearch && matchesFilter;
-  });
+export function StudentTable({ students, onStudentClick, searchTerm, setSearchTerm, filterRisk, setFilterRisk }: StudentTableProps) {
 
   const getRiskBadgeProps = (riskLevel: string) => {
     switch (riskLevel) {
@@ -137,7 +129,7 @@ export function StudentTable({ students, onStudentClick }: StudentTableProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredStudents.map((student, index) => (
+                {students.map((student, index) => (
                   <motion.tr
                     key={student.id}
                     initial={{ opacity: 0, x: -20 }}
@@ -196,7 +188,7 @@ export function StudentTable({ students, onStudentClick }: StudentTableProps) {
               </TableBody>
             </Table>
           </div>
-          {filteredStudents.length === 0 && (
+          {students.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               No students found matching your search criteria.
             </div>
