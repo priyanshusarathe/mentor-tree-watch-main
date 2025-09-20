@@ -9,8 +9,8 @@ interface AuthPageProps {
 
 export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [isLogin, setIsLogin] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const mode = searchParams.get('mode');
@@ -22,12 +22,12 @@ export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
   }, [searchParams]);
 
   const handleAuthSuccess = () => {
-    navigate('/dashboard');
     onAuthSuccess();
+    navigate("/dashboard");
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center p-4 dark">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/30 to-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {isLogin ? (
           <LoginForm

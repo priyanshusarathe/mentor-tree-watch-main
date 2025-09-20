@@ -19,6 +19,13 @@ export interface Student {
   trend: "up" | "down" | "stable";
   class: string;
   department: string;
+    feeStatus: "Paid" | "Pending" | "Overdue";
+    aiPrediction?: {
+      dropoutProbability: number;
+      confidence: number;
+      keyFactors: string[];
+      recommendations: string[];
+    };
 }
 
 interface StudentTableProps {
@@ -124,8 +131,10 @@ export function StudentTable({ students, onStudentClick, searchTerm, setSearchTe
                   <TableHead>Attendance %</TableHead>
                   <TableHead>Avg Score</TableHead>
                   <TableHead>Attempts</TableHead>
+                  <TableHead>Fee Status</TableHead>
                   <TableHead>Trend</TableHead>
                   <TableHead>Risk Level</TableHead>
+                  <TableHead>Dropout Chance</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -160,6 +169,17 @@ export function StudentTable({ students, onStudentClick, searchTerm, setSearchTe
                     </TableCell>
                     <TableCell>{student.attempts}</TableCell>
                     <TableCell>
+                      <Badge 
+                        className={
+                          student.feeStatus === "Paid" ? "bg-risk-safe text-risk-safe-foreground" :
+                          student.feeStatus === "Pending" ? "bg-risk-warning text-risk-warning-foreground" :
+                          "bg-risk-critical text-risk-critical-foreground"
+                        }
+                      >
+                        {student.feeStatus}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center">
                         {student.trend === "up" ? (
                           <TrendingUp className="h-4 w-4 text-risk-safe mr-1" />
@@ -182,6 +202,21 @@ export function StudentTable({ students, onStudentClick, searchTerm, setSearchTe
                       <Badge {...getRiskBadgeProps(student.riskLevel)}>
                         {student.riskLevel.toUpperCase()} RISK
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {student.aiPrediction ? (
+                        <Badge 
+                          className={
+                            student.aiPrediction.dropoutProbability < 0.3 ? "bg-risk-safe text-risk-safe-foreground" :
+                            student.aiPrediction.dropoutProbability < 0.6 ? "bg-risk-warning text-risk-warning-foreground" :
+                            "bg-risk-critical text-risk-critical-foreground"
+                          }
+                        >
+                          {(student.aiPrediction.dropoutProbability * 100).toFixed(1)}%
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">No AI data</span>
+                      )}
                     </TableCell>
                   </motion.tr>
                 ))}

@@ -2,9 +2,22 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Brain, AlertTriangle, CheckCircle, Target } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { Student } from "../dashboard/StudentTable";
+// Reuse getRiskBadgeProps from StudentTable
+const getRiskBadgeProps = (riskLevel: string) => {
+  switch (riskLevel) {
+    case "low":
+      return { className: "bg-risk-safe text-risk-safe-foreground hover:bg-risk-safe/90" };
+    case "medium":
+      return { className: "bg-risk-warning text-risk-warning-foreground hover:bg-risk-warning/90" };
+    case "high":
+      return { className: "bg-risk-critical text-risk-critical-foreground hover:bg-risk-critical/90" };
+    default:
+      return { className: "bg-muted text-muted-foreground" };
+  }
+};
 import { AnimatedTree } from "./AnimatedTree";
 
 interface StudentDetailViewProps {
@@ -32,17 +45,18 @@ const testScoreData = [
 ];
 
 export function StudentDetailView({ student, onBack }: StudentDetailViewProps) {
-  const getRiskBadgeProps = (riskLevel: string) => {
-    switch (riskLevel) {
-      case "low":
-        return { className: "bg-risk-safe text-risk-safe-foreground hover:bg-risk-safe/90" };
-      case "medium":
-        return { className: "bg-risk-warning text-risk-warning-foreground hover:bg-risk-warning/90" };
-      case "high":
-        return { className: "bg-risk-critical text-risk-critical-foreground hover:bg-risk-critical/90" };
-      default:
-        return { className: "bg-muted text-muted-foreground" };
+  // Categorize risk level and color based on dropout chance
+  const getDropoutRiskBadgeProps = (dropoutProbability: number | undefined) => {
+    if (dropoutProbability === undefined) {
+      return { className: "bg-muted text-muted-foreground", label: "NO DATA" };
     }
+    if (dropoutProbability >= 0.45) {
+      return { className: "bg-risk-critical text-risk-critical-foreground hover:bg-risk-critical/90", label: "HIGH RISK" };
+    }
+    if (dropoutProbability >= 0.3) {
+      return { className: "bg-risk-warning text-risk-warning-foreground hover:bg-risk-warning/90", label: "MEDIUM RISK" };
+    }
+    return { className: "bg-risk-safe text-risk-safe-foreground hover:bg-risk-safe/90", label: "LOW RISK" };
   };
 
   return (
@@ -68,7 +82,11 @@ export function StudentDetailView({ student, onBack }: StudentDetailViewProps) {
           <p className="text-muted-foreground">Roll No: {student.rollNo} | {student.class} | {student.department}</p>
         </div>
         <Badge {...getRiskBadgeProps(student.riskLevel)}>
-          {student.riskLevel.toUpperCase()} RISK
+          {(() => {
+            const ai = student.aiPrediction;
+            const { className, label } = getDropoutRiskBadgeProps(ai ? ai.dropoutProbability : undefined);
+            return <span className={className + " px-2 py-1 rounded font-semibold"}>{label}</span>;
+          })()}
         </Badge>
       </div>
 
@@ -130,6 +148,86 @@ export function StudentDetailView({ student, onBack }: StudentDetailViewProps) {
         </Card>
       </div>
 
+      {/* AI Prediction Section */}
+      {student.aiPrediction && (
+        <Card className="shadow-soft border-l-4 border-l-primary">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-primary" />
+              AI-Powered Dropout Risk Assessment
+            </CardTitle>
+            <CardDescription>
+              Machine learning analysis based on academic, financial, and demographic factors
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Risk Probability */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Dropout Chance</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {student.aiPrediction.dropoutProbability >= 0.45 ? (
+                    <>
+                      <span className="text-3xl font-bold text-risk-critical">
+                        {(student.aiPrediction.dropoutProbability * 100).toFixed(1)}%
+                      </span>
+                      <button
+                        className="ml-2 px-2 py-1 rounded bg-risk-critical text-white text-xs font-semibold border-none focus:outline-none"
+                        disabled
+                      >
+                        RED ALERT
+                      </button>
+                    </>
+                  ) : (
+                    <span
+                      className={`text-3xl font-bold ${
+                        student.aiPrediction.dropoutProbability >= 0.4
+                          ? 'text-risk-warning'
+                          : 'text-risk-safe'
+                      }`}
+                    >
+                      {(student.aiPrediction.dropoutProbability * 100).toFixed(1)}%
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Key Factors */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Key Risk Factors</span>
+                </div>
+                <div className="space-y-1">
+                  {student.aiPrediction.keyFactors.slice(0, 3).map((factor, index) => (
+                    <div key={index} className="text-sm text-muted-foreground">
+                      • {factor}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recommendations */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">AI Recommendations</span>
+                </div>
+                <div className="space-y-1">
+                  {student.aiPrediction.recommendations.slice(0, 3).map((recommendation, index) => (
+                    <div key={index} className="text-sm text-muted-foreground">
+                      • {recommendation}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Attendance Trend */}
